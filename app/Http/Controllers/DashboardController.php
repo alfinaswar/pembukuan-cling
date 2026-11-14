@@ -113,11 +113,16 @@ class DashboardController extends Controller
         $tanggalAkhir = $request->input('tanggal_akhir', now()->format('Y-m-d'));
 
         // Jika kosong (Superadmin pilih "Semua"), biarkan null. Jika user biasa, paksa pakai cabang user.
-        $isSuperadmin = auth()->user()->hasRole('Superadmin');  // Sesuaikan dengan nama role kamu
-        $kodeKlinik = $request->input('klinik');
+        $user = auth()->user();
+        $isSuperadmin = method_exists($user, 'hasRole') && ($user->hasRole('Superadmin') || $user->hasRole('Management'));
 
-        if (!$isSuperadmin || empty($kodeKlinik)) {
-            $kodeKlinik = auth()->user()->kodeperusahaan ?? '';
+        if (!$isSuperadmin) {
+            $kodeKlinik = $user->cabangAktif() ?: ($user->kodeperusahaan ?? '');
+            if (empty($kodeKlinik)) {
+                $kodeKlinik = 'NONE';
+            }
+        } else {
+            $kodeKlinik = $request->input('klinik');
         }
 
         // 2. Ambil ID Kategori Behel
@@ -223,7 +228,11 @@ class DashboardController extends Controller
             ->get();
 
         // 7. Data untuk Filter Dropdown
-        $kliniks = MasterKlinik::orderBy('Nama', 'asc')->get();
+        if ($isSuperadmin) {
+            $kliniks = MasterKlinik::orderBy('Nama', 'asc')->get();
+        } else {
+            $kliniks = MasterKlinik::where('Kode', $kodeKlinik)->get();
+        }
 
         // 8. Return View
         return view('dashboard.stok.index', compact(
