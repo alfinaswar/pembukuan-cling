@@ -636,21 +636,25 @@
                     </div>
                 </div>
 
-                <div>
-                    <label class="filter-label">Filter Cabang</label>
-                    <select name="klinik" class="filter-select" style="width: 100%;">
-                        {{-- Tambahkan opsi "Semua Cabang" khusus Superadmin --}}
-                        @if (auth()->user()->hasRole('Superadmin'))
+                @if ($isSuperadmin)
+                    <div>
+                        <label class="filter-label">Filter Cabang</label>
+                        <select name="klinik" class="filter-select" style="width: 100%;">
                             <option value="" {{ empty($kodeKlinik) ? 'selected' : '' }}>Semua Cabang</option>
-                        @endif
-
-                        @foreach ($kliniks as $klinik)
-                            <option value="{{ $klinik->Kode }}" {{ $kodeKlinik == $klinik->Kode ? 'selected' : '' }}>
-                                {{ $klinik->Nama }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
+                            @foreach ($kliniks as $klinik)
+                                <option value="{{ $klinik->Kode }}" {{ $kodeKlinik == $klinik->Kode ? 'selected' : '' }}>
+                                    {{ $klinik->Nama }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                @else
+                    <div>
+                        <label class="filter-label">Cabang</label>
+                        <input type="text" class="filter-select" style="width: 100%; background: #f8fafc; cursor: not-allowed;" value="{{ $kliniks->first()->Nama ?? 'Cabang Anda' }}" readonly>
+                        <input type="hidden" name="klinik" value="{{ $kodeKlinik }}">
+                    </div>
+                @endif
 
                 <div>
                     <label class="filter-label">Filter Jenis Behel</label>
