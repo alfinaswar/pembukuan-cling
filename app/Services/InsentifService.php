@@ -181,20 +181,9 @@ class InsentifService
                 }
 
                 foreach ($targetUserIds as $targetUserId) {
-                    $sudahDapatBulanIniQuery = InsentifKaryawan::where('UserId', $targetUserId)
-                        ->where('Role', $rule->Role)
-                        ->where('JenisRule', $rule->JenisRule)
-                        ->whereYear('Tanggal', $tanggalCarbon->year)
-                        ->whereMonth('Tanggal', $tanggalCarbon->month)
-                        ->where('KodeCabang', $kodeCabang);
-
-                    // Filter dental unit tetap dipertahankan
-                    if ($dentalUnit) {
-                        $sudahDapatBulanIniQuery->where('DentalUnit', $dentalUnit);
-                    }
-
-                    if ($sudahDapatBulanIniQuery->exists())
+                    if ($this->sudahDapatTargetBulanIni($targetUserId, $kodeCabang, $tanggalCarbon->year, $tanggalCarbon->month)) {
                         continue;
+                    }
 
                     InsentifKaryawan::create([
                         'IdTransaksi' => $transaksi->id,
@@ -477,19 +466,7 @@ class InsentifService
                     $refTransaksi = $userLastTransaksi ?: $latestTransaksiCabang;
                     $dentalUnit = $refTransaksi->DentalUnit ?? null;
 
-                    $sudahDapatQuery = InsentifKaryawan::where('UserId', $targetUserId)
-                        ->where('Role', $rule->Role)
-                        ->where('JenisRule', $rule->JenisRule)
-                        ->whereYear('Tanggal', $tahun)
-                        ->whereMonth('Tanggal', $bulan)
-                        ->where('KodeCabang', $klinik->Kode);
-
-                    // Filter dental unit tetap dipertahankan
-                    if ($dentalUnit) {
-                        $sudahDapatQuery->where('DentalUnit', $dentalUnit);
-                    }
-
-                    if ($sudahDapatQuery->exists()) {
+                    if ($this->sudahDapatTargetBulanIni($targetUserId, $klinik->Kode, $tahun, $bulan)) {
                         continue;
                     }
 
@@ -589,5 +566,18 @@ class InsentifService
         }
 
         return array_values(array_unique($users));
+    }
+
+    /**
+     * Pastikan insentif target_tercapai hanya diberikan 1 kali per cabang per user per bulan.
+     */
+    private function sudahDapatTargetBulanIni($userId, $kodeCabang, $tahun, $bulan): bool
+    {
+        return InsentifKaryawan::where('UserId', $userId)
+            ->where('JenisRule', 'target_tercapai')
+            ->whereYear('Tanggal', $tahun)
+            ->whereMonth('Tanggal', $bulan)
+            ->where('KodeCabang', $kodeCabang)
+            ->exists();
     }
 }
