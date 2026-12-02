@@ -417,7 +417,7 @@
                                 ? count($data['Shift8PasienLama'])
                                 : 0;
                         $insentifPerShift = 30000;
-                        $totalInsentif = $totalShiftTercapai * $insentifPerShift;
+                        $totalInsentif = collect($data['Shift8PasienLama'] ?? [])->sum('insentif');
                     @endphp
                     <div class="alert alert-primary d-flex justify-content-between align-items-start" role="alert"
                         style="background: #f5f6ff; border-color: #d9e0fc;">
