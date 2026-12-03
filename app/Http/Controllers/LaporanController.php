@@ -398,16 +398,14 @@ class LaporanController extends Controller
             ->whereHas('getTransaksi')
             ->orderByDesc('Tanggal')
             ->get()
-            ->groupBy(fn($item) => ($item->Tanggal ? \Carbon\Carbon::parse($item->Tanggal)->format('Y-m-d') : '') . '|' . $item->Shift . '|' . ($item->KodeCabang ?? $item->getTransaksi?->KodeCabang ?? ''))
-            ->map(function ($group) use ($countpasienlama) {
-                $first = $group->first();
+            ->map(function ($item) use ($countpasienlama) {
                 return [
-                    'created_at' => $first->Tanggal,
-                    'cabang_nama' => $first->getCabang?->Nama ?? $first->getTransaksi?->getCabang?->Nama ?? $first->KodeCabang ?? '-',
+                    'created_at' => $item->Tanggal,
+                    'cabang_nama' => $item->getCabang?->Nama ?? $item->getTransaksi?->getCabang?->Nama ?? $item->KodeCabang ?? '-',
                     'jumlah_pasien_lama' => $countpasienlama . ' Pasien',
-                    'perawat_nama' => $first->getUser->name ?? '-',
-                    'shift' => $first->Shift ?? null,
-                    'insentif' => $group->sum('Nominal'),
+                    'perawat_nama' => $item->getUser->name ?? '-',
+                    'shift' => $item->Shift ?? null,
+                    'insentif' => $item->Nominal,
                 ];
             })
             ->values();
@@ -684,16 +682,14 @@ class LaporanController extends Controller
             ->whereHas('getTransaksi')
             ->orderByDesc('Tanggal')
             ->get()
-            ->groupBy(fn($item) => ($item->Tanggal ? \Carbon\Carbon::parse($item->Tanggal)->format('Y-m-d') : '') . '|' . $item->Shift . '|' . ($item->KodeCabang ?? $item->getTransaksi?->KodeCabang ?? ''))
-            ->map(function ($group) use ($countpasienlama) {
-                $first = $group->first();
+            ->map(function ($item) use ($countpasienlama) {
                 return [
-                    'created_at' => $first->Tanggal,
-                    'cabang_nama' => $first->getCabang?->Nama ?? $first->getTransaksi?->getCabang?->Nama ?? $first->KodeCabang ?? '-',
+                    'created_at' => $item->Tanggal,
+                    'cabang_nama' => $item->getCabang?->Nama ?? $item->getTransaksi?->getCabang?->Nama ?? $item->KodeCabang ?? '-',
                     'jumlah_pasien_lama' => $countpasienlama,
-                    'perawat_nama' => $first->getUser->name ?? '-',
-                    'shift' => $first->Shift ?? null,
-                    'insentif' => $group->sum('Nominal'),
+                    'perawat_nama' => $item->getUser->name ?? '-',
+                    'shift' => $item->Shift ?? null,
+                    'insentif' => $item->Nominal,
                 ];
             })
             ->values();
