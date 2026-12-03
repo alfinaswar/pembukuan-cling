@@ -1232,27 +1232,19 @@ class LaporanController extends Controller
     public function indexTransaksi(Request $request)
     {
         $klinik = MasterKlinik::get();
-        return view('laporan.transaksi.index', compact('klinik'));
+        $metodePembayaran = MasterMetodePembayaran::orderBy('Nama')->get();
+        return view('laporan.transaksi.index', compact('klinik', 'metodePembayaran'));
     }
 
-    public function preview(Request $request)
+    private function buildLaporanTransaksiQuery(Request $request, array $with)
     {
         $user = auth()->user();
         $klinikId = $request->klinik_id;
-        // dd($klinikId);
         if (!$user->hasRole('Superadmin') && !$user->hasRole('Management')) {
             $klinikId = $user->kodeperusahaan;
         }
 
-        $query = Transaksi::with([
-            'getCabang',
-            'TransaksiDetail',
-            'getMetodePembayaran.getMetodeBayar',
-            'getShift',
-            'getDokter',
-            'getPerawat',
-            'getResepsionis',
-        ])
+        return Transaksi::with($with)
             ->when($klinikId, function ($q) use ($klinikId) {
                 $q->where('KodeCabang', $klinikId);
             })
@@ -1262,8 +1254,26 @@ class LaporanController extends Controller
             ->when($request->tanggal_akhir, function ($q) use ($request) {
                 $q->whereDate('Tanggal', '<=', $request->tanggal_akhir);
             })
+            ->when($request->metode_pembayaran, function ($q) use ($request) {
+                $q->whereHas('getMetodePembayaran', function ($sub) use ($request) {
+                    $sub->where('MetodePembayaran', $request->metode_pembayaran);
+                });
+            })
             ->orderBy('Tanggal', 'desc')
             ->get();
+    }
+
+    public function preview(Request $request)
+    {
+        $query = $this->buildLaporanTransaksiQuery($request, [
+            'getCabang',
+            'TransaksiDetail',
+            'getMetodePembayaran.getMetodeBayar',
+            'getShift',
+            'getDokter',
+            'getPerawat',
+            'getResepsionis',
+        ]);
 
         return response()->json([
             'success' => true,
@@ -1341,7 +1351,7 @@ class LaporanController extends Controller
             $klinikId = $user->kodeperusahaan;
         }
 
-        $query = Transaksi::with([
+        $query = $this->buildLaporanTransaksiQuery($request, [
             'getCabang',
             'TransaksiDetail.MasterJenisPerawatan',
             'getMetodePembayaran.getMetodeBayar',
@@ -1349,18 +1359,7 @@ class LaporanController extends Controller
             'getDokter',
             'getPerawat',
             'getResepsionis',
-        ])
-            ->when($klinikId, function ($q) use ($klinikId) {
-                $q->where('KodeCabang', $klinikId);
-            })
-            ->when($request->tanggal_mulai, function ($q) use ($request) {
-                $q->whereDate('Tanggal', '>=', $request->tanggal_mulai);
-            })
-            ->when($request->tanggal_akhir, function ($q) use ($request) {
-                $q->whereDate('Tanggal', '<=', $request->tanggal_akhir);
-            })
-            ->orderBy('Tanggal', 'desc')
-            ->get();
+        ]);
 
         // Ambil nama klinik untuk filter info
         $klinikNama = 'Semua';
@@ -1368,8 +1367,14 @@ class LaporanController extends Controller
             $klinikNama = MasterKlinik::where('Kode', $klinikId)->value('Nama') ?? $klinikId;
         }
 
+        $metodePembayaranNama = 'Semua';
+        if ($request->metode_pembayaran) {
+            $metodePembayaranNama = MasterMetodePembayaran::where('id', $request->metode_pembayaran)->value('Nama') ?? '-';
+        }
+
         $filterInfo = [
             'klinik' => $klinikNama,
+            'metode_pembayaran' => $metodePembayaranNama,
             'tanggal_mulai' => $request->tanggal_mulai,
             'tanggal_akhir' => $request->tanggal_akhir,
         ];

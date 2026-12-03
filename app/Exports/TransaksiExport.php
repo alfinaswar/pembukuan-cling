@@ -186,6 +186,9 @@ class TransaksiExport implements FromCollection, WithHeadings, WithMapping, With
                 } else {
                     $parts[] = 'Klinik [Semua]';
                 }
+                if (!empty($this->filterInfo['metode_pembayaran'])) {
+                    $parts[] = 'Metode Pembayaran [' . $this->filterInfo['metode_pembayaran'] . ']';
+                }
                 if (!empty($this->filterInfo['tanggal_mulai']) && !empty($this->filterInfo['tanggal_akhir'])) {
                     $parts[] = 'Periode [' . \Carbon\Carbon::parse($this->filterInfo['tanggal_mulai'])->format('d/m/Y')
                         . ' - ' . \Carbon\Carbon::parse($this->filterInfo['tanggal_akhir'])->format('d/m/Y') . ']';
