@@ -390,10 +390,14 @@
                                                 </select>
                                             </th>
                                             <th>
-                                                <div class="filter-input-wrap">
-                                                    <i class="ti ti-search"></i>
-                                                    <input type="text" class="form-control form-control-sm col-filter" data-col="metode_pembayaran" placeholder="Metode...">
-                                                </div>
+                                                <select class="form-select form-select-sm col-filter col-filter-select2" data-col="metode_pembayaran" data-match="includes">
+                                                    <option value="">Semua</option>
+                                                    @if(isset($metodePembayaran) && count($metodePembayaran))
+                                                        @foreach($metodePembayaran as $mp)
+                                                            <option value="{{ $mp->Nama }}">{{ $mp->Nama }}</option>
+                                                        @endforeach
+                                                    @endif
+                                                </select>
                                             </th>
                                             <th>
                                                 <select class="form-select form-select-sm col-filter col-filter-select2" data-col="layanan" data-match="includes">
@@ -607,15 +611,45 @@
                     .join('');
             }
 
+            function getSelectedMetodePembayaran() {
+                const colVal = ($('.col-filter[data-col="metode_pembayaran"]').val() || '').toString().trim();
+                if (colVal) return colVal;
+
+                const topVal = ($('#metode_pembayaran').val() || '').toString().trim();
+                if (topVal) {
+                    return ($('#metode_pembayaran option:selected').text() || '').trim();
+                }
+                return '';
+            }
+
+            function sumMetodePembayaran(rawText, targetMetode) {
+                if (!rawText || rawText === '-' || !targetMetode) return 0;
+                const targetLower = targetMetode.toLowerCase();
+                let sum = 0;
+                rawText.split(';').forEach(part => {
+                    const match = part.match(/^\s*(.+?)\s*:\s*Rp\s*([\d.]+)/i);
+                    if (match && match[1].trim().toLowerCase() === targetLower) {
+                        const num = parseFloat(match[2].replace(/\./g, '')) || 0;
+                        sum += num;
+                    }
+                });
+                return sum;
+            }
+
             function renderPreviewTable(data) {
                 let html = '';
                 let total = 0;
+                const selectedMetode = getSelectedMetodePembayaran();
+                let totalMetode = 0;
 
                 if (data.length === 0) {
                     html = '<tr><td colspan="11" class="text-center text-muted py-4">Tidak ada data yang cocok</td></tr>';
                 } else {
                     data.forEach((item, index) => {
                         total += parseFloat(item.total_bayar ?? item.total ?? 0);
+                        if (selectedMetode) {
+                            totalMetode += sumMetodePembayaran(item.metode_pembayaran, selectedMetode);
+                        }
                         let kode = item.kode ?? '-';
                         let cabang = item.nama_cabang ?? '-';
                         let tanggal = item.tanggal ?? '-';
@@ -650,6 +684,16 @@
                             <td colspan="2"></td>
                         </tr>
                     `;
+
+                    if (selectedMetode) {
+                        html += `
+                            <tr class="table-info fw-bold">
+                                <td colspan="8" class="text-end">Total ${selectedMetode}:</td>
+                                <td class="text-end">Rp ${formatRupiah(totalMetode)}</td>
+                                <td colspan="2"></td>
+                            </tr>
+                        `;
+                    }
                 }
 
                 $('#tableBody').html(html);
